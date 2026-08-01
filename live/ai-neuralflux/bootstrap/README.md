@@ -1,0 +1,18 @@
+# ai-neuralflux bootstrap
+
+This root creates the state bucket and GitHub Actions federation resources. The
+first run must use local Application Default Credentials because neither the
+remote backend nor GitHub federation exists yet.
+
+From the repository root on Windows:
+
+```powershell
+gcloud auth login
+gcloud auth application-default login
+gcloud config set project ai-neuralflux
+./scripts/bootstrap.ps1
+```
+
+The script creates the resources using temporary local state, migrates that
+state into GCS, and prints the four values to create as GitHub repository
+Actions variables. Never commit the local state file if migration fails.

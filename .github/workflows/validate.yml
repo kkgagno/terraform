@@ -1,0 +1,95 @@
+name: Terraform validation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+jobs:
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.15.8
+          terraform_wrapper: false
+
+      - name: Check formatting
+        run: terraform fmt -check -recursive -diff
+
+  validate:
+    name: Validate ${{ matrix.path }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        path:
+          - modules/bigquery
+          - modules/cloud-run
+          - modules/cloud-sql
+          - modules/gce
+          - modules/gke
+          - modules/iam
+          - modules/project-services
+          - modules/terraform-bootstrap
+          - modules/vpc
+          - live/ai-neuralflux/bootstrap
+          - live/ai-neuralflux/foundation
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.15.8
+          terraform_wrapper: false
+
+      - name: Set up TFLint
+        uses: terraform-linters/setup-tflint@6e1e0642c0289bd619021bf6b34e3c08ed1e005a # v6
+
+      - name: Initialize without remote state
+        working-directory: ${{ matrix.path }}
+        run: terraform init -backend=false
+
+      - name: Validate configuration
+        working-directory: ${{ matrix.path }}
+        run: terraform validate
+
+      - name: Initialize TFLint plugins
+        working-directory: ${{ matrix.path }}
+        run: tflint --init --config="${GITHUB_WORKSPACE}/.tflint.hcl"
+
+      - name: Lint configuration
+        working-directory: ${{ matrix.path }}
+        run: tflint --config="${GITHUB_WORKSPACE}/.tflint.hcl"
+
+  security:
+    name: Security scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Scan Terraform configuration
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          scan-type: config
+          scan-ref: .
+          trivy-version: v0.72.0
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          hide-progress: true
