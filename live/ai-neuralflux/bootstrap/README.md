@@ -4,6 +4,11 @@ This root creates the state bucket and GitHub Actions federation resources. The
 first run must use local Application Default Credentials because neither the
 remote backend nor GitHub federation exists yet.
 
+The active module call lives in `terraform-bootstrap.tf`. Do not comment it out
+after bootstrap: removing that call from configuration makes Terraform plan to
+destroy the control plane. Use the manual destroy workflow only when intentionally
+retiring the entire Terraform setup.
+
 From the repository root on Windows:
 
 ```powershell

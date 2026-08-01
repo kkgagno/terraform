@@ -1,31 +1,35 @@
-name: Terraform apply
+name: Terraform apply or destroy
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "modules/**"
-      - "live/**"
-      - ".terraform-version"
-      - ".github/workflows/apply.yml"
   workflow_dispatch:
     inputs:
       root:
-        description: "Root to apply"
+        description: "Terraform root"
         required: true
-        default: all
+        default: foundation
         type: choice
         options:
-          - all
           - bootstrap
           - foundation
+      operation:
+        description: "Terraform operation"
+        required: true
+        default: apply
+        type: choice
+        options:
+          - apply
+          - destroy
+      confirmation:
+        description: "Type: <operation> <root> (example: apply foundation)"
+        required: true
+        type: string
 
 permissions:
   contents: read
   id-token: write
 
 concurrency:
-  group: terraform-ai-neuralflux-apply
+  group: terraform-ai-neuralflux-${{ inputs.root }}
   cancel-in-progress: false
 
 env:
@@ -34,7 +38,7 @@ env:
 
 jobs:
   apply:
-    name: Apply ai-neuralflux
+    name: ${{ inputs.operation }} ${{ inputs.root }}
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
@@ -56,22 +60,37 @@ jobs:
           terraform_version: 1.15.8
           terraform_wrapper: false
 
-      - name: Apply selected roots
+      - name: Validate confirmation
         shell: bash
         env:
-          SELECTED_ROOT: ${{ inputs.root || 'all' }}
+          ACTUAL_CONFIRMATION: ${{ inputs.confirmation }}
+          EXPECTED_CONFIRMATION: ${{ format('{0} {1}', inputs.operation, inputs.root) }}
+        run: |
+          if [ "$ACTUAL_CONFIRMATION" != "$EXPECTED_CONFIRMATION" ]; then
+            echo "Confirmation must exactly match: $EXPECTED_CONFIRMATION" >&2
+            exit 1
+          fi
+
+      - name: Plan and execute selected operation
+        shell: bash
+        env:
+          SELECTED_ROOT: ${{ inputs.root }}
+          OPERATION: ${{ inputs.operation }}
         run: |
           set -euo pipefail
 
           case "$SELECTED_ROOT" in
-            all) roots=(bootstrap foundation) ;;
-            bootstrap|foundation) roots=("$SELECTED_ROOT") ;;
+            bootstrap|foundation) ;;
             *) echo "Unsupported root: $SELECTED_ROOT" >&2; exit 1 ;;
           esac
 
-          for root in "${roots[@]}"; do
-            directory="live/ai-neuralflux/${root}"
-            terraform -chdir="$directory" init
-            terraform -chdir="$directory" plan -out=tfplan
-            terraform -chdir="$directory" apply -auto-approve tfplan
-          done
+          directory="live/ai-neuralflux/${SELECTED_ROOT}"
+          terraform -chdir="$directory" init
+
+          case "$OPERATION" in
+            apply) terraform -chdir="$directory" plan -out=tfplan ;;
+            destroy) terraform -chdir="$directory" plan -destroy -out=tfplan ;;
+            *) echo "Unsupported operation: $OPERATION" >&2; exit 1 ;;
+          esac
+
+          terraform -chdir="$directory" apply -auto-approve tfplan
