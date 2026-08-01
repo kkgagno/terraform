@@ -13,6 +13,7 @@ gcloud config set project ai-neuralflux
 ./scripts/bootstrap.ps1
 ```
 
-The script creates the resources using temporary local state, migrates that
-state into GCS, and prints the four values to create as GitHub repository
-Actions variables. Never commit the local state file if migration fails.
+The script creates only the protected backend bucket with `gcloud`, initializes
+the GCS backend, imports the bucket into Terraform state, and then applies the
+remaining bootstrap resources through Terraform. It finishes by printing the
+four values to create as GitHub repository Actions variables.

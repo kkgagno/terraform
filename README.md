@@ -65,7 +65,9 @@ optional inputs use organization-friendly defaults.
 ## First bootstrap
 
 The state bucket and GitHub trust cannot create themselves through GitHub. An
-authorized project administrator performs this one-time local step:
+authorized project administrator performs this one-time local step. The script
+pre-creates only the protected bucket with `gcloud`, immediately imports it into
+Terraform, and manages every subsequent change through Terraform:
 
 ```powershell
 gcloud auth login
