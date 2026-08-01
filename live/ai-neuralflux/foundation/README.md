@@ -1,21 +1,25 @@
-# ai-neuralflux foundation catalog
+# ai-neuralflux foundation
 
-This root contains one commented demo file per reusable module. In its checked-in
-default state it manages zero resources. The backend, provider, version pins,
-and project/region locals remain active so uncommented module blocks are ready
-to plan.
+This root currently defines a minimal private GCE demo using the active module
+blocks in `project-services.tf`, `vpc.tf`, `iam.tf`, and `gce.tf`. The remaining
+service examples stay commented out.
 
-To try a module:
+The current plan creates:
 
-1. Uncomment `project-services.tf` and any dependencies named at the top of the
-   desired module file.
-2. Uncomment the desired module block and adjust its demo values.
-3. Open a pull request and review both automatic Terraform plans.
-4. Merge after checks pass.
-5. Manually run **Terraform apply or destroy**, selecting `foundation`,
-   `apply`, and typing `apply foundation`.
-6. When finished, run the same workflow with `destroy` and type
-   `destroy foundation`.
+- four required Google Cloud APIs
+- one VPC, subnet, and IAP-only SSH firewall rule
+- one least-privilege runtime service account
+- one private `e2-micro` VM in `us-east1-b`
+
+The VM has no external IP. The VPC intentionally has no Cloud NAT to avoid its
+hourly cost, so the VM has Google API access but no general outbound internet.
+
+After the pull request plan is reviewed and merged, manually run **Terraform
+apply or destroy**, select `foundation` and `apply`, then type
+`apply foundation`. Merging alone never deploys infrastructure.
+
+When the demo is finished, run the same workflow with `foundation`, `destroy`,
+and `destroy foundation`.
 
 Everything uncommented in this root shares one state and is destroyed together.
 For long-lived or independently owned applications, create a separate live root
