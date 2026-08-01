@@ -6,10 +6,10 @@ for Google Cloud. The initial live project is `ai-neuralflux` in `us-east1`.
 ## Design
 
 ```text
-GitHub pull request ──OIDC──> tf-plan  ──read-only──> GCP
-GitHub main branch  ──OIDC──> tf-apply ──deploy─────> GCP
-                                               │
-                                               └──> versioned GCS state + locking
+GitHub pull request  --OIDC--> tf-plan  --read-only--> GCP
+Manual main workflow --OIDC--> tf-apply --apply/destroy--> GCP
+                                                     |
+                                                     +--> versioned GCS state + locking
 ```
 
 - Reusable modules contain no provider configuration and can be called from any
@@ -65,7 +65,9 @@ optional inputs use organization-friendly defaults.
 ## First bootstrap
 
 The state bucket and GitHub trust cannot create themselves through GitHub. An
-authorized project administrator performs this one-time local step:
+authorized project administrator performs this one-time local step. The script
+pre-creates only the protected bucket with `gcloud`, immediately imports it into
+Terraform, and manages every subsequent change through Terraform:
 
 ```powershell
 gcloud auth login
@@ -92,15 +94,20 @@ matching Terraform outputs:
 
 Create a GitHub Environment named `production`, require approval for it, and
 protect `main` with pull requests plus the Terraform validation and plan checks.
-The first foundation apply will create networking and runtime identities; review
-its plan because VPC and NAT choices establish long-lived project architecture.
+No apply runs on merge. Use the manual **Terraform apply or destroy** workflow,
+select one allowlisted root and operation, then enter the exact confirmation
+phrase shown by the workflow input.
+
+The `foundation` root is a commented catalog and manages zero resources by
+default. Uncomment only the module demo files and dependencies you want.
 
 ## Adding workloads
 
 Create a new directory under `live/ai-neuralflux/<workload>` with its own GCS
 prefix. Call only the modules the workload needs and consume shared network and
-identity outputs from the foundation state. Add the new root to the plan/apply
-workflow matrices in the same pull request.
+identity outputs from the appropriate state. Add the new root to the PR plan
+matrix and to the manual workflow's explicit root allowlist in the same pull
+request.
 
 Do not put unrelated applications or more than a few dozen resources in one
 state. Do not use CLI workspaces for environment isolation; create explicit

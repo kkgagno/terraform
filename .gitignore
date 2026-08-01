@@ -6,6 +6,7 @@ modules/**/.terraform.lock.hcl
 *.tfplan
 crash.log
 crash.*.log
+*.log
 
 # Variable files can contain secrets. Commit only explicit examples.
 *.tfvars

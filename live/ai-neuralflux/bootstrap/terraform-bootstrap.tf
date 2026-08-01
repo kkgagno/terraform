@@ -1,3 +1,9 @@
+# ACTIVE CONTROL-PLANE CONFIGURATION
+#
+# Unlike the commented foundation catalog, this block must remain active. It
+# manages the existing state bucket, GitHub OIDC pools, CI service accounts, and
+# IAM bindings. Commenting it out would plan destruction of those resources.
+
 module "bootstrap" {
   source = "../../../modules/terraform-bootstrap"
 

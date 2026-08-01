@@ -1,4 +1,4 @@
 provider "google" {
-  project = "ai-neuralflux"
-  region  = "us-east1"
+  project = local.project_id
+  region  = local.region
 }

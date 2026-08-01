@@ -84,9 +84,27 @@ resource "google_project_iam_member" "apply" {
   member  = "serviceAccount:${google_service_account.apply.email}"
 }
 
+resource "google_project_iam_custom_role" "plan_state_metadata" {
+  project     = var.project_id
+  role_id     = "${replace(var.name_prefix, "-", "_")}_state_metadata_viewer"
+  title       = "Terraform state metadata viewer"
+  description = "Allows Terraform plan jobs to refresh state bucket metadata and IAM without changing either."
+  permissions = [
+    "storage.buckets.get",
+    "storage.buckets.getIamPolicy",
+  ]
+  stage = "GA"
+}
+
 resource "google_storage_bucket_iam_member" "plan_state" {
   bucket = google_storage_bucket.state.name
   role   = "roles/storage.objectAdmin"
+  member = "serviceAccount:${google_service_account.plan.email}"
+}
+
+resource "google_storage_bucket_iam_member" "plan_state_metadata" {
+  bucket = google_storage_bucket.state.name
+  role   = google_project_iam_custom_role.plan_state_metadata.name
   member = "serviceAccount:${google_service_account.plan.email}"
 }
 
